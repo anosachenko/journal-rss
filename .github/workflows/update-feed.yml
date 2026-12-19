@@ -1,10 +1,10 @@
 name: Post new MR PORTER Journal articles to Telegram
 
+# Triggered externally by cron-job.org through the workflow_dispatch API.
+# The native `schedule` trigger was removed: it fired late and sometimes in
+# addition to the external trigger, and every extra run costs ScraperAPI credits.
 on:
-  schedule:
-    - cron: "7 6 * * *"    # ~09:07 Moscow time (MSK = UTC+3, no DST)
-    - cron: "13 18 * * *"  # ~21:13 Moscow time
-  workflow_dispatch: {}       # allows manual "Run workflow" button too
+  workflow_dispatch: {}
 
 permissions:
   contents: write
