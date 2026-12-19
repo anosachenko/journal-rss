@@ -11,8 +11,9 @@ import requests
 
 BASE = "https://www.mrporter.com"
 JOURNAL_URL = f"{BASE}/en-gb/journal"
-CATEGORIES = ["fashion", "grooming", "watches", "travel", "lifestyle"]
-PAGES_TO_FETCH = [JOURNAL_URL] + [f"{JOURNAL_URL}/{cat}" for cat in CATEGORIES]
+# mrporter.com costs 10 ScraperAPI credits per request, so only the main
+# Journal page is fetched (1 request per run) to stay within the plan's quota.
+PAGES_TO_FETCH = [JOURNAL_URL]
 
 STATE_FILE = os.path.join(os.path.dirname(__file__), "seen_articles.json")
 MAX_ATTEMPTS = 4
