@@ -11,9 +11,8 @@ import requests
 
 BASE = "https://www.mrporter.com"
 JOURNAL_URL = f"{BASE}/en-gb/journal"
-# mrporter.com costs 10 ScraperAPI credits per request, so only the main
-# Journal page is fetched (1 request per run) to stay within the plan's quota.
-PAGES_TO_FETCH = [JOURNAL_URL]
+CATEGORIES = ["fashion", "grooming", "watches", "travel", "lifestyle"]
+MSK = timezone(timedelta(hours=3))  # Moscow time, no DST
 
 STATE_FILE = os.path.join(os.path.dirname(__file__), "seen_articles.json")
 MAX_ATTEMPTS = 4
@@ -42,6 +41,18 @@ TAG_STRIP_RE = re.compile(r"<[^>]+>")
 READ_TIME_RE = re.compile(r"\d+\s*MINUTE\s*READ", re.IGNORECASE)
 
 IMG_SRC_RE = re.compile(r'<img[^>]+src="([^"]+)"', re.IGNORECASE)
+
+
+def pages_to_fetch():
+    """Main Journal page on every run; the 5 category pages only on the
+    Monday morning run (Moscow time). mrporter.com costs 10 ScraperAPI
+    credits per request, so the categories are crawled once a week to catch
+    articles that never showed up on the main page."""
+    pages = [JOURNAL_URL]
+    now_msk = datetime.now(MSK)
+    if now_msk.weekday() == 0 and now_msk.hour < 15:
+        pages += [f"{JOURNAL_URL}/{cat}" for cat in CATEGORIES]
+    return pages
 
 
 def load_state():
@@ -267,9 +278,10 @@ def post_to_telegram(new_items):
 def main():
     state = load_state()
 
+    pages = pages_to_fetch()
     all_articles = {}
     any_page_succeeded = False
-    for url in PAGES_TO_FETCH:
+    for url in pages:
         print(f"Fetching {url} ...")
         try:
             html = fetch_html(url)
@@ -302,7 +314,7 @@ def main():
 
     state = prune_old_entries(state)
     save_state(state)
-    print(f"Checked {len(all_articles)} unique articles across {len(PAGES_TO_FETCH)} pages, "
+    print(f"Checked {len(all_articles)} unique articles across {len(pages)} page(s), "
           f"{len(new_items)} new (retention: {RETENTION_DAYS} days, {len(state)} tracked).")
 
     if new_items:
